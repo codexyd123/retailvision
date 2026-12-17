@@ -1,0 +1,311 @@
+[
+  {
+    "parameters": {
+      "fps": 25,
+      "hd": true,
+      "drop": 0,
+      "clip": 30,
+      "seconds": 60,
+      "streams": 3,
+      "infer": true,
+      "device": "cpu",
+      "save_video": false,
+      "imgsz": 640
+    },
+    "worker_reports": [
+      {
+        "camera_id": "aisle",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:02:55.872+08:00",
+        "device": "cpu",
+        "frames": 1255,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 55.906,
+        "processing_seconds": 55.906,
+        "processing_fps": 22.45,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": null,
+        "person_seconds": 345.871,
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      },
+      {
+        "camera_id": "checkout",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:02:55.867+08:00",
+        "device": "cpu",
+        "frames": 1254,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 55.942,
+        "processing_seconds": 55.942,
+        "processing_fps": 22.42,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": null,
+        "person_seconds": 346.112,
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      },
+      {
+        "camera_id": "entrance",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:02:55.872+08:00",
+        "device": "cpu",
+        "frames": 1254,
+        "counts": {
+          "IN": 15,
+          "OUT": 10
+        },
+        "elapsed_s": 55.936,
+        "processing_seconds": 55.936,
+        "processing_fps": 22.42,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": [
+          [
+            1382,
+            270
+          ],
+          [
+            1382,
+            864
+          ]
+        ],
+        "person_seconds": 346.672,
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      }
+    ]
+  },
+  {
+    "parameters": {
+      "fps": 10,
+      "hd": false,
+      "drop": 8,
+      "clip": 8,
+      "seconds": 33,
+      "streams": 3,
+      "infer": true,
+      "device": "cpu",
+      "save_video": true,
+      "imgsz": 640
+    },
+    "worker_reports": [
+      {
+        "camera_id": "aisle",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:04:44.777+08:00",
+        "device": "cpu",
+        "frames": 156,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 30.039,
+        "processing_seconds": 30.039,
+        "processing_fps": 5.19,
+        "reconnects": 2,
+        "width": 768,
+        "height": 576,
+        "source_fps": 10.0,
+        "gate_px": null,
+        "person_seconds": 73.313,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 10.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      },
+      {
+        "camera_id": "checkout",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:04:44.778+08:00",
+        "device": "cpu",
+        "frames": 157,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 30.054,
+        "processing_seconds": 30.054,
+        "processing_fps": 5.22,
+        "reconnects": 2,
+        "width": 768,
+        "height": 576,
+        "source_fps": 10.0,
+        "gate_px": null,
+        "person_seconds": 73.631,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 10.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      },
+      {
+        "camera_id": "entrance",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:04:44.777+08:00",
+        "device": "cpu",
+        "frames": 156,
+        "counts": {
+          "IN": 6,
+          "OUT": 0
+        },
+        "elapsed_s": 29.976,
+        "processing_seconds": 29.976,
+        "processing_fps": 5.2,
+        "reconnects": 2,
+        "width": 768,
+        "height": 576,
+        "source_fps": 10.0,
+        "gate_px": [
+          [
+            553,
+            144
+          ],
+          [
+            553,
+            461
+          ]
+        ],
+        "person_seconds": 72.977,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 10.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640
+      }
+    ]
+  },
+  {
+    "parameters": {
+      "fps": 25,
+      "hd": true,
+      "drop": 0,
+      "clip": 30,
+      "seconds": 60,
+      "streams": 3,
+      "infer": true,
+      "device": "0",
+      "save_video": true,
+      "imgsz": 640
+    },
+    "worker_reports": [
+      {
+        "camera_id": "aisle",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:12:14.649+08:00",
+        "device": "0",
+        "frames": 1379,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 58.075,
+        "processing_seconds": 58.075,
+        "processing_fps": 23.75,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": null,
+        "person_seconds": 358.958,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 25.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "device_name": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      {
+        "camera_id": "checkout",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:12:14.607+08:00",
+        "device": "0",
+        "frames": 1381,
+        "counts": {
+          "IN": 0,
+          "OUT": 0
+        },
+        "elapsed_s": 58.12,
+        "processing_seconds": 58.12,
+        "processing_fps": 23.76,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": null,
+        "person_seconds": 358.546,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 25.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "device_name": "NVIDIA GeForce RTX 5070 Ti"
+      },
+      {
+        "camera_id": "entrance",
+        "source": "RTSP",
+        "status": "stopped",
+        "start_time": "2026-12-17T23:12:14.647+08:00",
+        "device": "0",
+        "frames": 1380,
+        "counts": {
+          "IN": 17,
+          "OUT": 10
+        },
+        "elapsed_s": 58.074,
+        "processing_seconds": 58.074,
+        "processing_fps": 23.76,
+        "reconnects": 0,
+        "width": 1920,
+        "height": 1080,
+        "source_fps": 25.0,
+        "gate_px": [
+          [
+            1382,
+            270
+          ],
+          [
+            1382,
+            864
+          ]
+        ],
+        "person_seconds": 358.855,
+        "video_playback": "constant nominal FPS",
+        "video_fps": 25.0,
+        "frame_times": "frame_times.csv",
+        "event_frame": "confirmation frame (zero-based)",
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "device_name": "NVIDIA GeForce RTX 5070 Ti"
+      }
+    ]
+  }
+]

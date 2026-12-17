@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RetailVision | Interactive people counting demo</title>
+<meta name="description" content="Replay each crossing, check direction and time, and explore a dwell heatmap. A 30-second computer vision demo with YOLOv8n and ByteTrack.">
+<meta property="og:title" content="RetailVision · People counting and activity maps">
+<meta property="og:type" content="website">
+<meta property="og:description" content="See 14 crossing events linked to video, a dwell heatmap and hourly counts.">
+<meta property="og:image" content="https://codexyd123.github.io/retailvision/media/review.png">
+<meta property="og:url" content="https://codexyd123.github.io/retailvision/">
+<meta name="theme-color" content="#103533">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23103533'/%3E%3Cpath d='M12 28v-9m8 9V11m8 17V15' stroke='%2350ebbd' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#102f30;--fog:#5a6e6d;--paper:#f4f6f3;--green:#007d69;--light:#e2f5ed;--gold:#ad5c09;--sand:#fff0db;--line:#dbe4df}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}main,header,footer{width:min(1220px,93vw);margin:auto}
+header,.brand,.flex,.tabs,.key,.actions{display:flex;align-items:center}
+header,.flex{justify-content:space-between;gap:16px}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:24px;letter-spacing:-1px;font-weight:730;gap:10px}.brand em{font-style:normal;color:var(--green)}
+small,footer,p{color:var(--fog)}p{margin:0}small{font-size:13px}
+button,a{font:inherit;color:inherit;cursor:pointer}a{font-weight:600;text-decoration:none}button{border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid #298fec;outline-offset:2px}
+.link{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--green)}.link:hover{text-decoration:underline}
+h1,h2{margin:0;letter-spacing:-.04em;line-height:1.2}h1{font-size:clamp(26px,3vw,38px);font-weight:660}
+h2{font-size:20px;font-weight:640;letter-spacing:-.025em}
+.intro{padding:26px 0 22px}.intro p{margin-top:5px}.tabs{background:#e3eae5;padding:4px;border-radius:12px;flex:none}
+.tabs button{padding:9px 17px;font-size:14px;font-weight:600;border-radius:9px;color:var(--fog);transition:.16s}
+.tabs button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #102f301c;color:var(--ink)}
+.layout{display:grid;grid-template-columns:1.66fr 1fr;gap:22px}
+.viewer{align-self:start;overflow:hidden;border-radius:18px;background:#0f282b;color:#edf8f5}
+.media{position:relative;aspect-ratio:4/3;background:#101f24}
+video,#heat{display:block;width:100%;height:100%;object-fit:contain}
+.actions{padding:14px 19px 15px;gap:14px;font-size:14px;min-height:58px}
+.play{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#58e1bc;width:33px;height:33px;flex:none;color:var(--ink)}.play:hover{background:#98f3d8}
+#seek{height:5px;flex:1;min-width:40px;accent-color:#5ce5c2;cursor:pointer}
+#time{font:14px Consolas,monospace;color:#dcf0eb}
+#heatbar{font-size:13px;justify-content:space-between}.ramp{display:inline-block;height:9px;width:100px;margin:0 9px;background:linear-gradient(90deg,#2378d6,#0acfcD,#50e58c,#ffd34d,#ff633d);border-radius:7px;vertical-align:middle}
+.side{display:flex;flex-direction:column;gap:16px}
+.totals,.log,.note{border-radius:17px;border:1px solid var(--line);background:white}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;padding:21px 0}
+.totals>div{padding-left:18%;border-right:1px solid var(--line)}.totals>div:last-child{border:0}
+.totals b{display:block;font-size:37px;letter-spacing:-1.6px;font-weight:620;line-height:1.18}
+.totals span{color:var(--fog);font-size:14px}.totals div:nth-child(2) b{color:var(--green)}.totals div:nth-child(3) b{color:var(--gold)}
+.log{padding:19px 20px;flex:1;min-width:0;display:flex;flex-direction:column}.log p{margin:5px 0 15px;font-size:14px}
+.log .flex{gap:8px}.log .link{font-size:13px}
+#events{overflow:auto;scrollbar-width:thin;max-height:360px;flex:1 1 0;height:0;min-height:205px;padding-right:5px}
+.event{display:grid;width:100%;grid-template-columns:1fr .92fr 1fr 20px;text-align:left;align-items:center;padding:10px 7px;border-top:1px solid #e8eeeb;font-size:14px;gap:7px}
+.event.active,.event:hover{background:#f0f6f2}.event.active{box-shadow:3px 0 var(--green) inset}
+.event span:first-child{font-weight:600}.event span:nth-child(3){color:var(--fog)}.event svg{color:var(--green)}
+.tag{background:var(--light);color:var(--green);border-radius:6px;padding:4px 0;width:64px;text-align:center;font-weight:650;font-size:12px;letter-spacing:.04em}
+.tag.out{background:var(--sand);color:var(--gold)}
+.note{padding:16px 20px;font-size:14px}.note b{color:var(--green)}.note p{margin-top:4px;font-size:13px}
+footer{display:flex;justify-content:space-between;gap:16px;padding:20px 0 26px;font-size:13px}footer a{text-decoration:underline}
+@media(max-width:960px){.layout{grid-template-columns:1.3fr 1fr;gap:14px}.log{padding:14px}.side{gap:10px}.note{padding:12px}.totals{padding:12px 0}.totals>div{padding-left:12%}#events{min-height:155px}.event{padding:9px 4px}.totals b{font-size:30px}}
+@media(max-width:790px){.layout{grid-template-columns:1fr}.intro,footer{align-items:start;flex-direction:column}.intro{padding:18px 0}#events{min-height:245px}.totals>div{padding-left:20%}.tabs{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;width:100%}.tabs button{padding-inline:3px}.actions{padding:10px}.brand{font-size:21px}.brand svg{width:32px}header small{font-size:12px}header{padding:12px 0}.intro p{font-size:14px}#heatbar{flex-wrap:wrap}.ramp{width:70px}}
+nav{display:flex;gap:22px;align-items:center}
+nav button{font-weight:600}nav button:hover{text-decoration:underline}
+dialog{padding:18px;border-radius:18px;border:1px solid var(--line);max-width:min(94vw,1340px);color:var(--ink);background:white}
+dialog::backdrop{background:#0b2227ae}dialog img{display:block;max-width:100%;max-height:75vh;margin:14px auto 0;object-fit:contain;border-radius:10px}
+dialog .flex{gap:20px}dialog form{margin:0}dialog button{background:var(--light);border-radius:8px;padding:6px 14px;font-weight:600}
+dialog a{display:inline-block;margin-top:10px}
+#video{cursor:pointer}
+#unavailable{padding:18px;color:white}
+#unavailable a{text-decoration:underline}
+#play[data-blocked=true]{box-shadow:0 0 0 4px #7adebb4a}
+@media(max-width:600px){nav{gap:12px}nav .link{font-size:13px}header{gap:6px}.brand{gap:6px}.brand svg{width:30px}.brand{font-size:19px}dialog{padding:12px}dialog h2{font-size:17px}}
+@media(max-width:355px){.brand svg{display:none}nav{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+      <rect width="40" height="40" fill="#103533" rx="11"/>
+      <path d="M8 14V9h5m14 0h5v5M8 26v5h5m14 0h5v-5" stroke="#85e9cd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M14 26v-7m6 7V13m6 13V16" stroke="#50ebbd" stroke-width="3.5" stroke-linecap="round"/>
+    </svg><span>Retail<em>Vision</em></span>
+  </div>
+  <nav aria-label="Project">
+    <button class="link" id="dashboard" aria-haspopup="dialog">Dashboard</button>
+    <a class="link" href="https://github.com/codexyd123/retailvision" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <div class="flex intro">
+    <div>
+      <h1>Entrance crossing review</h1>
+      <p>The yellow arrow points in. The totals cover all 30 seconds of this sample.</p>
+    </div>
+    <div class="tabs">
+      <button type="button" id="tracks" aria-pressed="true">Tracking</button>
+      <button type="button" id="map" aria-pressed="false">Dwell heatmap</button>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="viewer">
+      <div class="media">
+        <video playsinline muted preload="auto" id="video" aria-label="Annotated pedestrian tracking" poster="media/preview.jpg" src="media/counted.mp4"></video>
+        <img id="heat" hidden alt="Dwell time map for all 30 seconds" src="media/heatmap.jpg">
+      </div>
+      <div id="unavailable" hidden>This browser could not play the preview. <a href="media/counted.mp4" download>Download the video</a></div>
+      <div class="actions" id="player">
+        <button class="play" id="play" aria-label="Play video">
+          <svg width="20" height="20" viewBox="0 0 20 20"><path id="playicon" fill="currentColor" d="M6 3L17 10 6 17Z"/></svg>
+        </button>
+        <input id="seek" type="range" aria-label="Video position" min="0" max="30" step=".01" value="0">
+        <span id="time">00:00 / 00:30</span>
+      </div>
+      <div class="actions" id="heatbar" hidden><span>Time at tracked foot positions · full clip</span><span>Low<i class="ramp"></i>High</span></div>
+    </div>
+    <div class="side">
+      <div class="totals" aria-label="Full clip totals">
+        <div><span>Crossings</span><b id="total"></b></div>
+        <div><span>Entries</span><b id="entries"></b></div>
+        <div><span>Exits</span><b id="exits"></b></div>
+      </div>
+      <div class="log">
+        <div class="flex">
+          <h2>Crossing log</h2>
+          <a class="link" id="csv" href="media/events.csv" download="RetailVision-events.csv">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export CSV</a>
+        </div>
+        <p>Select a crossing to replay it from one second earlier.</p>
+        <div id="events"></div>
+      </div>
+      <div class="note">
+        <strong id="score"></strong>
+        <p>Same direction within ±0.5 s on this labeled development clip. Store accuracy requires separate footage.</p>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <span>Sample · <a href="https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi" target="_blank" rel="noopener noreferrer">OpenCV vtest.avi</a> &nbsp; / &nbsp; 768 × 576 at 10 FPS</span>
+  <span><a href="label.html" target="_blank" rel="noopener">Try the labeling tool</a> &nbsp; · &nbsp; <a href="https://github.com/codexyd123/retailvision/blob/main/results/README.md" target="_blank" rel="noopener noreferrer">Benchmarks</a></span>
+  <span>YOLOv8n &nbsp;·&nbsp; ByteTrack &nbsp;·&nbsp; OpenCV &nbsp;·&nbsp; SQLite</span>
+</footer>
+<dialog id="report" aria-labelledby="report-title">
+  <div class="flex"><h2 id="report-title">Traffic dashboard · sample report</h2>
+  <form method="dialog"><button>Close</button></form></div>
+  <img src="media/dashboard.png" alt="Streamlit report for the entrance with 9 entries, 5 exits, an activity map and five-second traffic buckets.">
+  <a href="media/dashboard.png" class="link" target="_blank" rel="noopener">View full-size screenshot ↗</a>
+</dialog>
+<script>
+const {events,stats}={"events":[{"time_s":1.126,"direction":"IN","track_id":1},{"time_s":4.559,"direction":"IN","track_id":6},{"time_s":5.311,"direction":"IN","track_id":10},{"time_s":10.699,"direction":"OUT","track_id":10},{"time_s":11.418,"direction":"OUT","track_id":6},{"time_s":12.327,"direction":"OUT","track_id":21},{"time_s":13.856,"direction":"IN","track_id":39},{"time_s":15.612,"direction":"IN","track_id":40},{"time_s":17.234,"direction":"OUT","track_id":49},{"time_s":18.614,"direction":"OUT","track_id":15},{"time_s":19.025,"direction":"IN","track_id":24},{"time_s":22.615,"direction":"IN","track_id":15},{"time_s":25.161,"direction":"IN","track_id":78},{"time_s":25.987,"direction":"IN","track_id":81}],"stats":{"counts":{"IN":9,"OUT":5},"evaluation":{"tolerance_s":0.5,"IN":{"manual":9,"detected":9,"matched":9,"missed_s":[],"extra_s":[]},"OUT":{"manual":5,"detected":5,"matched":5,"missed_s":[],"extra_s":[]},"precision":1,"recall":1,"event_f1":1}}};
+const $=id=>document.getElementById(id), video=$('video'), seek=$('seek');
+const clock=sec=>'00:'+String(Math.floor(sec)).padStart(2,'0');
+$('total').textContent=events.length;
+$('entries').textContent=stats.counts.IN;
+$('exits').textContent=stats.counts.OUT;
+const {IN,OUT}=stats.evaluation;
+$('score').textContent=(IN.matched+OUT.matched)+' of '+(IN.manual+OUT.manual)+' reference crossings matched';
+let resume=false;
+$('dashboard').onclick=()=>{
+  resume=!video.paused;
+  video.pause();
+  $('report').showModal();
+};
+$('report').onclose=()=>{if(resume)playVideo()};
+function playVideo(){
+  video.play().then(()=>{$('play').dataset.blocked='false'}).catch(()=>{$('play').dataset.blocked='true';controls()});
+}
+function heat(show){
+  if(show) video.pause();
+  $('map').setAttribute('aria-pressed', String(show));
+  $('tracks').setAttribute('aria-pressed', String(!show));
+  video.hidden=$('player').hidden=show;
+  $('heat').hidden=$('heatbar').hidden=!show;
+}
+$('map').onclick=()=>heat(true);
+$('tracks').onclick=()=>heat(false);
+function toggle(){if(video.paused) playVideo();else video.pause()}
+$('play').onclick=video.onclick=toggle;
+function controls(){
+  $('playicon').setAttribute('d',video.paused?'M6 3L17 10 6 17Z':'M5 3h4v14H5zM12 3h4v14h-4z');
+  $('play').setAttribute('aria-label',video.paused?'Play video':'Pause video');
+}
+video.onplay=video.onpause=controls;
+seek.oninput=()=>{video.currentTime=Number(seek.value)};
+function prepare(){
+  seek.max=video.duration;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)playVideo();
+  else video.currentTime=0.01;
+}
+video.onerror=()=>{$('unavailable').hidden=false};
+if(video.error)video.onerror();
+if(video.readyState>=1)prepare();
+else video.onloadedmetadata=prepare;
+const rows=events.map(e=>{
+  const btn=document.createElement('button');
+  btn.className='event';
+  btn.innerHTML='<span></span><span class="tag"></span><span></span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v5h5M3 9a7 7 0 1 1 2 6"/></svg>';
+  btn.children[0].textContent='00:'+e.time_s.toFixed(2).padStart(5,'0');
+  btn.children[1].textContent=e.direction==='IN'?'← IN':'OUT →';
+  btn.children[1].classList.toggle('out',e.direction==='OUT');
+  btn.children[2].textContent='ID '+e.track_id;
+  btn.onclick=()=>{
+    heat(false);
+    if(video.readyState>=1)video.currentTime=Math.max(0,e.time_s-1);
+    else video.addEventListener('loadedmetadata',()=>{video.currentTime=Math.max(0,e.time_s-1)},{once:true});
+    playVideo();
+    if(innerWidth<=790)$('video').scrollIntoView({block:'center'});
+  };
+  $('events').appendChild(btn);
+  return btn;
+});
+let previous=-1;
+video.ontimeupdate=()=>{
+  seek.value=video.currentTime;
+  $('time').textContent=clock(video.currentTime)+' / 00:30';
+  let active=-1;
+  events.forEach((e,i)=>{if(video.currentTime>=e.time_s && video.currentTime-e.time_s<1.25)active=i});
+  if(active===previous)return;
+  if(previous>=0)rows[previous].classList.remove('active');
+  if(active>=0){
+    const row=rows[active],list=$('events');
+    row.classList.add('active');
+    if(!list.matches(':hover')&&!list.contains(document.activeElement)){
+      list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-48;
+    }
+  }
+  previous=active;
+};
+</script>
+</body>
+</html>

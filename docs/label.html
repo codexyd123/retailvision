@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>RetailVision · Crossing labels</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0 auto;padding:20px 4vw;max-width:1430px;background:#f6f7f4;color:#162f30;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #dce4df}
+.brand{font-weight:700;font-size:23px;letter-spacing:-.9px;margin-right:auto}.brand span span{color:#087f73}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,28%);gap:16px;align-items:start}
+h1{font-size:28px;letter-spacing:-1px;margin:18px 0 12px}h2{font-size:17px;letter-spacing:-.3px;margin:0 auto 0 0}
+small,p{color:#5b706e;font-size:14px}p{margin:9px 0}strong{overflow-wrap:anywhere}
+section,aside{background:white;border:1px solid #dce4df;border-radius:16px;padding:16px;min-width:0}
+button,select,input{font:inherit;color:inherit;accent-color:#087f73;min-width:0}
+button,select,#coords{padding:7px 12px;border:1px solid #dce4df;border-radius:8px;background:white}
+button{cursor:pointer;font-weight:600}button:enabled:hover{filter:brightness(.95);border-color:#087f73}
+button:disabled,select:disabled{opacity:.48;cursor:default}.primary{background:#087f73;color:white;border-color:#087f73}
+.grow{flex:1}#fileName{display:block;margin:0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{background:#102e31;color:#edfaf5;border-radius:10px;overflow:hidden}
+#placeholder{display:grid;place-items:center;height:clamp(165px,40vh,410px);padding:25px;text-align:center}
+#frame{position:relative;margin:auto}video,canvas{display:block;width:100%;height:100%}canvas{position:absolute;inset:0;cursor:crosshair}
+#transport{margin:12px 0 9px}#seek{min-width:90px}#play{min-width:72px}
+.line{border-top:1px solid #e2eae5;padding-top:14px;margin-top:14px}#coords{font:14px monospace;background:#f6f7f4}
+.marks{margin:15px 0}.marks button{flex:1;text-align:left;padding:12px 14px;border:none}
+.marks b{display:block;font-size:30px;line-height:1.3}#markIn{background:#113c39;color:#60e7c3}#markOut{background:#ffefd9;color:#854800}
+#log{max-height:36vh;overflow:auto;margin:12px 0}#log:empty::after{display:block;content:"No crossings marked";color:#657575;text-align:center;padding:24px}
+#log button{display:flex;justify-content:space-between;width:100%;border:none;border-bottom:1px solid #edf1ef;border-radius:0;font-weight:400}
+#log b{color:#087f73}#log b.out{color:#975d09}#exportCsv{width:100%}
+@media(max-width:830px){main{grid-template-columns:1fr}header small{display:none}body{padding:12px}section,aside{padding:12px}.row{gap:6px}}
+</style>
+<header>
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" fill="#103533" rx="11"/>
+      <path d="M8 14V9h5m14 0h5v5M8 26v5h5m14 0h5v-5" stroke="#85e9cd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M14 26v-7m6 7V13m6 13V16" stroke="#50ebbd" stroke-width="3.5" stroke-linecap="round"/>
+    </svg><span>Retail<span>Vision</span></span>
+  </div>
+  <small>Local video only · No uploads</small>
+  <button class="primary" id="open">Open MP4</button><input hidden type="file" id="file" accept=".mp4,video/mp4">
+</header>
+<h1>Crossing labels</h1>
+<main>
+  <section>
+    <strong id="fileName">Source video</strong>
+    <div id="stage">
+      <div id="placeholder">Open a local MP4 to place the counting line.</div>
+      <div id="frame" hidden><video id="video" muted playsinline></video><canvas id="gate" aria-label="Click two points to draw the line"></canvas></div>
+    </div>
+    <div class="row" id="transport">
+      <button id="play">Play</button><input class="grow" id="seek" aria-label="Playback position" type="range" min="0" step=".001" value="0">
+      <small id="time">00:00.000 / 00:00.000</small>
+    </div>
+    <div class="row">
+      <button data-jump="-5">−5 s</button><button data-jump="-.1" id="back">−0.1 s</button>
+      <button data-jump=".1" id="ahead">+0.1 s</button><button data-jump="5">+5 s</button>
+      <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
+    <div class="row line"><h2>Counting line</h2><button id="redraw">Redraw</button><button id="reverse">Reverse IN</button></div>
+    <p id="hint" role="status">Click the two ends of the doorway at floor level. The arrow should point into the store.</p>
+    <div class="row">
+      <input id="coords" class="grow" readonly aria-label="Normalized line coordinates" placeholder="[x1, y1, x2, y2]">
+      <button id="saveLine">Save line JSON</button>
+    </div>
+    <p>Use the normalized coordinates as the camera’s <code>line</code> value.</p>
+  </section>
+  <aside>
+    <div class="row"><h2>Events</h2><button id="undo">Undo last</button></div>
+    <div class="row marks">
+      <button id="markIn">IN <b id="countIn">0</b></button>
+      <button id="markOut">OUT <b id="countOut">0</b></button>
+    </div>
+    <p>Mark each person when their feet cross the segment. Use <strong>I</strong> along the arrow and <strong>O</strong> against it. Mark simultaneous crossings separately.</p>
+    <div class="row line"><h2>Latest marks</h2><small id="state" role="status"></small></div>
+    <div id="log"></div>
+    <button id="exportCsv" class="primary">Export labels CSV</button>
+    <p>Click a mark to review it. The CSV is sorted by time in seconds. Empty clips export a header only.</p>
+    <p class="line"><strong>Space</strong> plays or pauses. <strong>← / →</strong> step 0.1 s. Hold <strong>Shift</strong> for 5 s. <strong>Ctrl + Z</strong> undoes the last mark.</p>
+    <small>Save both files before closing. Edits stay in this tab only.</small>
+  </aside>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), video = $("video"), gate = $("gate");
+let ready = false, base = "", points = [], marks = [], savedCSV = "", savedLine = "";
+const line = () => points.length === 2 ? JSON.stringify(points.flat()) : "";
+const csv = () => "time_s,direction\r\n" + [...marks].sort((a,b) => a.t-b.t)
+  .map(m => m.t.toFixed(3) + "," + m.dir + "\r\n").join("");
+const dirty = () => ready && (savedCSV !== csv() || savedLine !== line());
+window.addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault(); e.returnValue = true; } });
+function update() {
+  document.querySelectorAll("main button,main select,#seek").forEach(el => el.disabled = !ready);
+  $("undo").disabled = !marks.length;
+  $("redraw").disabled = !points.length;
+  $("reverse").disabled = $("saveLine").disabled = !line();
+  $("coords").value = line();
+  $("countIn").textContent = marks.filter(m => m.dir === "IN").length;
+  $("countOut").textContent = marks.length - Number($("countIn").textContent);
+  $("state").textContent = dirty() ? "Unsaved edits" : "";
+  gate.style.cursor = line() ? "pointer" : "crosshair";
+}
+function draw() {
+  const ctx = gate.getContext("2d"), w = gate.width, h = gate.height;
+  ctx.clearRect(0,0,w,h);
+  const [a,b] = points.map(([x,y]) => [x*w,y*h]);
+  if (!a) return;
+  ctx.lineCap = ctx.lineJoin = "round";
+  if (b) {
+    const dx = b[0]-a[0], dy = b[1]-a[1], x = a[0]+dx/2, y = a[1]+dy/2;
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(dy,dx));
+    ctx.moveTo(0,0); ctx.lineTo(0,36); ctx.moveTo(-8,26); ctx.lineTo(0,36); ctx.lineTo(8,26); ctx.restore();
+    ctx.lineWidth = 7; ctx.strokeStyle = "#102e31"; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#ffdb52"; ctx.stroke();
+    const length = Math.hypot(dx,dy);
+    const tx = Math.max(18,Math.min(w-18,x-50*dy/length)), ty = Math.max(12,Math.min(h-12,y+50*dx/length));
+    ctx.fillStyle = "#102e31"; ctx.fillRect(tx-17,ty-11,34,22);
+    ctx.font = "bold 15px sans-serif"; ctx.fillStyle = "#ffdb52"; ctx.fillText("IN",tx-8,ty+5);
+  }
+  for (const p of [a,b].filter(Boolean)) {
+    ctx.beginPath(); ctx.arc(...p,5,0,2*Math.PI); ctx.fillStyle = "#ffdb52"; ctx.fill();
+  }
+}
+function changeLine(next) {
+  if (points.length === 2 && marks.length && !confirm("Change the line? Existing labels will keep their directions.")) return;
+  points = next; draw(); update();
+  $("hint").textContent = ["Click the first end of the line on the floor.", "Click the other end of the line.",
+    "Check that IN points into the store. Click the video to play or pause."][points.length];
+}
+gate.onclick = e => {
+  if (line()) return toggle();
+  video.pause();
+  const rect = gate.getBoundingClientRect();
+  const p = [(e.clientX-rect.left)/rect.width, (e.clientY-rect.top)/rect.height]
+    .map(n => +Math.max(0,Math.min(1,n)).toFixed(6));
+  if (points.length && Math.hypot((p[0]-points[0][0])*rect.width,(p[1]-points[0][1])*rect.height) < 3) return;
+  changeLine([...points,p]);
+};
+$("reverse").onclick = () => changeLine([...points].reverse());
+$("redraw").onclick = () => changeLine([]);
+$("coords").onclick = e => e.target.select();
+function stamp(t) {
+  const ms = Math.round(t*1000), pad = n => String(n).padStart(2,"0");
+  return pad(Math.floor(ms/60000)) + ":" + pad(Math.floor(ms/1000)%60) + "." + String(ms%1000).padStart(3,"0");
+}
+function display() {
+  $("seek").value = video.currentTime;
+  $("time").textContent = stamp(video.currentTime) + " / " + stamp(video.duration);
+}
+function seek(t) { video.pause(); video.currentTime = Math.max(0,Math.min(video.duration,t)); display(); }
+function toggle() { if (video.paused) video.play().catch(() => {}); else video.pause(); }
+$("play").onclick = toggle;
+$("seek").oninput = e => seek(+e.target.value);
+$("rate").onchange = e => video.playbackRate = +e.target.value;
+document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => seek(video.currentTime + +b.dataset.jump));
+video.ontimeupdate = () => { if (ready) display(); };
+video.onplay = () => $("play").textContent = "Pause";
+video.onpause = () => $("play").textContent = "Play";
+$("open").onclick = () => { video.pause(); $("file").click(); };
+$("file").onchange = e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file || (dirty() && !confirm("Discard unsaved edits and open a different clip?"))) return;
+  ready = false; marks = []; points = []; savedCSV = csv(); savedLine = ""; $("log").replaceChildren(); update();
+  $("frame").hidden = true; $("placeholder").hidden = false; $("placeholder").textContent = "Loading video…";
+  base = file.name.replace(/\.[^.]*$/, ""); $("fileName").textContent = file.name;
+  if (video.src) URL.revokeObjectURL(video.src);
+  video.src = URL.createObjectURL(file);
+};
+video.onerror = () => { $("placeholder").hidden = false; $("placeholder").textContent = "Cannot read this clip. Try an H.264 MP4."; };
+video.onloadedmetadata = () => {
+  if (!video.videoWidth || !Number.isFinite(video.duration)) return video.onerror();
+  const ratio = video.videoWidth / video.videoHeight;
+  $("frame").style.cssText = "aspect-ratio:" + ratio + ";width:min(100%," + 55*ratio + "vh)";
+  $("placeholder").hidden = true; $("frame").hidden = false;
+  gate.width = 900; gate.height = Math.round(900/ratio);
+  ready = true; $("seek").max = video.duration; video.playbackRate = +$("rate").value; display(); changeLine([]);
+};
+function mark(dir) {
+  const t = +video.currentTime.toFixed(3);
+  if (t >= video.duration) return alert("Step back from the end of the clip before marking.");
+  const row = document.createElement("button");
+  row.innerHTML = stamp(t) + '<b class="' + dir.toLowerCase() + '">' + dir + "</b>";
+  row.onclick = () => seek(t);
+  $("log").prepend(row); $("log").scrollTop = 0; marks.push({t,dir}); update();
+}
+function undo() { if (marks.length) { marks.pop(); $("log").firstChild.remove(); update(); } }
+$("markIn").onclick = () => mark("IN"); $("markOut").onclick = () => mark("OUT"); $("undo").onclick = undo;
+document.onkeydown = e => {
+  if (!ready || e.altKey || e.target.tagName === "SELECT") return;
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === "z") { e.preventDefault(); if (!e.repeat) undo(); return; }
+  if (e.ctrlKey || e.metaKey || !["i","o"," ","arrowleft","arrowright"].includes(key)) return;
+  e.preventDefault();
+  if (key.startsWith("arrow")) seek(video.currentTime + (key === "arrowleft" ? -1 : 1)*(e.shiftKey ? 5 : .1));
+  else if (!e.repeat) { if (key === " ") toggle(); else mark(key === "i" ? "IN" : "OUT"); }
+};
+function download(content,suffix,type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content],{type})); a.download = base + suffix;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href),30000);
+}
+$("saveLine").onclick = () => { download(line(),"-line.json","application/json"); savedLine = line(); update(); };
+$("exportCsv").onclick = () => { download(csv(),"-labels.csv","text/csv"); savedCSV = csv(); update(); };
+update();
+</script>
+</html>
